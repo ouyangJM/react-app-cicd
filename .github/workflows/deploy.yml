@@ -42,7 +42,7 @@ jobs:
 
       # =========新增：上传结束立刻修复宝塔权限，解决403核心=========
       - name: Fix baota file permission
-        uses: appleboy/ssh‑action@v1
+        uses: appleboy/ssh-action@v1
         with:
           host: ${{ secrets.SSH_HOST }}
           username: root
