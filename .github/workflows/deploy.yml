@@ -20,6 +20,11 @@ jobs:
           npm install
           npm run build
 
+      - name: Check dist folder
+        run: |
+          ls -la
+          ls -la dist
+
       - name: Clear old files (keep .user.ini)
         uses: appleboy/ssh-action@v1
         with:
