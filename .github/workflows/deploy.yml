@@ -20,17 +20,31 @@ jobs:
           npm install
           npm run build
 
-      - name: Prepare ssh key
-        run: |
-          mkdir -p ~/.ssh
-          echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_rsa
-          chmod 600 ~/.ssh/id_rsa
-          ssh-keyscan ${{ secrets.SSH_HOST }} >> ~/.ssh/known_hosts
+      - name: Clear old files (keep .user.ini)
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: root
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          script: |
+            find ${{ secrets.SSH_TARGET_DIR }} -mindepth 1 ! -name '.user.ini' -delete
+          script_stop: true
 
-      - name: Rsync upload dist
-        run: |
-          rsync -avz --delete --exclude='.user.ini' dist/ root@${{ secrets.SSH_HOST }}:${{ secrets.SSH_TARGET_DIR }}
+      - name: Upload dist files
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: root
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          source: "dist/*"
+          target: ${{ secrets.SSH_TARGET_DIR }}
 
       - name: Fix permission skip .user.ini
-        run: |
-          ssh root@${{ secrets.SSH_HOST }} "find ${{ secrets.SSH_TARGET_DIR }} -mindepth 1 ! -name '.user.ini' -exec chown www:www {} \;; find ${{ secrets.SSH_TARGET_DIR }} -mindepth 1 ! -name '.user.ini' -exec chmod 755 {} \;"
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: root
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          script: |
+            find ${{ secrets.SSH_TARGET_DIR }} -mindepth 1 ! -name '.user.ini' -exec chown www:www {} \;
+            find ${{ secrets.SSH_TARGET_DIR }} -mindepth 1 ! -name '.user.ini' -exec chmod 755 {} \;
