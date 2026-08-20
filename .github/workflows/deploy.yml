@@ -1,0 +1,41 @@
+name: Frontend CI Deploy
+on:
+  push:
+    branches: [main] # 如果你的主分支叫 master，改成 master
+
+jobs:
+  build_deploy:
+    runs-on: ubuntu‑latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node‑version: 20
+
+      - name: Install dependencies & build
+        run: |
+          npm install
+          npm run build
+
+      - name: Deploy dist to server
+        uses: appleboy/ssh‑action@v1
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: root
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          script: |
+            cd ${{ secrets.SSH_TARGET_DIR }}
+            rm -rf ./*
+          script_stop: true
+
+      - name: Upload dist files
+        uses: appleboy/scp‑action@v1
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: root
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          source: "dist/*"
+          target: ${{ secrets.SSH_TARGET_DIR }}
